@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lumen LMS — Live Sessions</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --surface:#ffffff;
+    --ink:#0f172a;
+    --ink-2:#334155;
+    --muted:#64748b;
+    --line:#e7eaf0;
+    --brand:#4f46e5;
+    --brand-600:#4338ca;
+    --brand-soft:#eef2ff;
+    --success:#10b981;
+    --warn:#f59e0b;
+    --live:#ef4444;
+    --radius:14px;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.04);
+    --shadow:0 4px 16px rgba(15,23,42,.06);
+    --shadow-lg:0 12px 32px rgba(15,23,42,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  a{text-decoration:none;color:inherit}
+
+  /* ===== Layout ===== */
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .topbar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line);height:64px;display:flex;align-items:center;gap:24px;padding:0 24px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em}
+  .brand-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#8b5cf6);display:grid;place-items:center;color:#fff;font-weight:800}
+  .search{flex:1;max-width:560px;position:relative}
+  .search input{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px 0 38px;background:#f8fafc;font-size:14px;outline:none;transition:.15s}
+  .search input:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px var(--brand-soft)}
+  .search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .top-actions{display:flex;align-items:center;gap:14px;margin-left:auto}
+  .icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--ink-2);background:#f1f5f9;position:relative;cursor:pointer;border:0}
+  .icon-btn:hover{background:#e2e8f0}
+  .dot{position:absolute;top:8px;right:9px;width:8px;height:8px;background:var(--live);border-radius:50%;border:2px solid #fff}
+  .avatar{width:38px;height:38px;border-radius:50%;background:#ddd;background-size:cover;background-position:center}
+  .me{display:flex;align-items:center;gap:10px}
+  .me .name{font-size:13px;font-weight:600;line-height:1.1}
+  .me .role{font-size:11px;color:var(--muted)}
+
+  /* ===== Sidebar ===== */
+  .sidebar{background:var(--surface);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:64px;align-self:start;height:calc(100vh - 64px);display:flex;flex-direction:column}
+  .nav-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:14px 12px 6px}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--ink-2);font-size:14px;font-weight:500;cursor:pointer;margin-bottom:2px}
+  .nav-item i{font-size:18px;color:var(--muted)}
+  .nav-item:hover{background:#f8fafc;color:var(--ink)}
+  .nav-item.active{background:var(--brand-soft);color:var(--brand-600);font-weight:600}
+  .nav-item.active i{color:var(--brand)}
+  .nav-item .badge-pill{margin-left:auto;background:var(--brand);color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:600}
+  .upgrade{margin-top:auto;background:linear-gradient(160deg,#1e1b4b,#4338ca);border-radius:14px;padding:16px;color:#e0e7ff}
+  .upgrade h6{color:#fff;font-weight:700;margin:6px 0 4px;font-size:14px}
+  .upgrade p{font-size:12px;opacity:.8;margin:0 0 10px}
+  .upgrade button{width:100%;border:0;background:#fff;color:#1e1b4b;font-weight:600;font-size:12px;padding:8px;border-radius:8px}
+
+  /* ===== Main ===== */
+  .main{padding:28px 32px 60px;max-width:1480px}
+  .page-grid{display:grid;grid-template-columns:1fr 360px;gap:28px;align-items:start}
+
+  .breadcrumb-bar{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-bottom:8px}
+  .breadcrumb-bar .sep{opacity:.5}
+  .page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:24px}
+  .page-header h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
+  .page-header p{color:var(--muted);font-size:14px;max-width:560px;margin:0}
+  .btn-primary-app{background:var(--brand);border:0;color:#fff;height:44px;padding:0 20px;border-radius:10px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(79,70,229,.25);transition:.15s}
+  .btn-primary-app:hover{background:var(--brand-600);transform:translateY(-1px)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink-2);height:40px;padding:0 16px;border-radius:10px;font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+  .btn-ghost:hover{background:#f8fafc}
+
+  /* ===== Stat strip ===== */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm)}
+  .stat .lbl{font-size:12px;color:var(--muted);font-weight:500}
+  .stat .val{font-size:22px;font-weight:700;letter-spacing:-.01em;margin-top:4px}
+  .stat .delta{font-size:11px;color:var(--success);font-weight:600;display:inline-flex;align-items:center;gap:3px;margin-top:2px}
+  .stat .delta.warn{color:var(--warn)}
+  .stat .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);float:right;margin-top:-2px}
+
+  /* ===== Section ===== */
+  .section{margin-bottom:28px}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .section-head h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.01em}
+  .section-head .filters{display:flex;gap:6px}
+  .chip{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer}
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* ===== Session Card ===== */
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .card-s{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);transition:.2s;display:flex;flex-direction:column}
+  .card-s:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+  .thumb{height:140px;position:relative;background:linear-gradient(135deg,#a78bfa,#4f46e5)}
+  .thumb.t2{background:linear-gradient(135deg,#fb7185,#f59e0b)}
+  .thumb.t3{background:linear-gradient(135deg,#34d399,#0ea5e9)}
+  .thumb.t4{background:linear-gradient(135deg,#f472b6,#8b5cf6)}
+  .thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.25),transparent 50%)}
+  .badge-status{position:absolute;top:12px;left:12px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--ink);z-index:2}
+  .badge-status.live{background:var(--live);color:#fff}
+  .badge-status.live .pulse{width:6px;height:6px;background:#fff;border-radius:50%;box-shadow:0 0 0 0 rgba(255,255,255,.6);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+  .tag{position:absolute;bottom:12px;left:12px;background:rgba(15,23,42,.7);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;z-index:2}
+  .card-body-s{padding:18px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .card-body-s h3{font-size:16px;font-weight:600;margin:0;line-height:1.35;letter-spacing:-.01em}
+  .meta-row{display:flex;align-items:center;gap:10px}
+  .av-sm{width:28px;height:28px;border-radius:50%;background-size:cover;background-position:center;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .meta-row .who{font-size:13px;font-weight:500}
+  .meta-row .who small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+  .info-grid{display:flex;gap:14px;font-size:12px;color:var(--muted);padding:10px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+  .info-grid div{display:flex;align-items:center;gap:5px}
+  .info-grid i{color:var(--ink-2)}
+  .seats{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+  .seats-bar{flex:1;height:5px;background:#f1f5f9;border-radius:99px;margin:0 10px;overflow:hidden}
+  .seats-bar > div{height:100%;background:linear-gradient(90deg,var(--brand),#8b5cf6);border-radius:99px}
+  .seats .left{color:var(--warn);font-weight:600}
+  .actions{display:flex;gap:8px;margin-top:auto}
+  .btn-join{flex:1;background:var(--brand);color:#fff;border:0;border-radius:10px;height:40px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+  .btn-join:hover{background:var(--brand-600)}
+  .btn-join.live{background:var(--live)}
+  .btn-join.live:hover{background:#dc2626}
+  .btn-remind{background:#f1f5f9;color:var(--ink-2);border:0;border-radius:10px;height:40px;width:40px;display:grid;place-items:center}
+  .btn-remind:hover{background:#e2e8f0}
+
+  /* ===== Right column ===== */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm);margin-bottom:20px}
+  .panel h3{font-size:14px;font-weight:700;margin:0 0 14px;display:flex;align-items:center;justify-content:space-between}
+  .panel h3 .nav-arrows{display:flex;gap:4px}
+  .panel h3 .nav-arrows button{width:26px;height:26px;border-radius:7px;background:#f1f5f9;border:0;color:var(--ink-2);display:grid;place-items:center}
+  .month{font-size:13px;font-weight:600;color:var(--muted)}
+
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px}
+  .cal .dh{font-size:10px;color:var(--muted);text-align:center;font-weight:600;text-transform:uppercase;padding:6px 0}
+  .cal .day{aspect-ratio:1;display:grid;place-items:center;font-size:13px;font-weight:500;color:var(--ink-2);border-radius:9px;cursor:pointer;position:relative}
+  .cal .day:hover{background:#f1f5f9}
+  .cal .day.muted{color:#cbd5e1}
+  .cal .day.today{border:1.5px solid var(--brand);color:var(--brand);font-weight:700}
+  .cal .day.selected{background:var(--brand);color:#fff}
+  .cal .day.has::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--brand)}
+  .cal .day.selected.has::after{background:#fff}
+
+  .timeline{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .tl-item{display:grid;grid-template-columns:48px 1fr;gap:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fafbfd;cursor:pointer;transition:.15s}
+  .tl-item:hover{background:#fff;border-color:#cbd5e1}
+  .tl-time{font-size:11px;font-weight:700;color:var(--brand);text-align:center;padding-top:2px;border-right:1px solid var(--line);padding-right:6px}
+  .tl-time small{display:block;font-weight:500;color:var(--muted);font-size:9px}
+  .tl-body .t{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:3px}
+  .tl-body .s{font-size:11px;color:var(--muted)}
+  .tl-item.now{background:var(--brand-soft);border-color:#c7d2fe}
+  .tl-item.now .tl-time{color:var(--live)}
+
+  /* ===== Recordings ===== */
+  .rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .rec{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow-sm);transition:.2s;cursor:pointer}
+  .rec:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+  .rec-thumb{height:120px;position:relative;background:linear-gradient(135deg,#1e293b,#334155)}
+  .rec-thumb.r2{background:linear-gradient(135deg,#312e81,#7c3aed)}
+  .rec-thumb.r3{background:linear-gradient(135deg,#831843,#be185d)}
+  .rec-thumb .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:36px;opacity:.85}
+  .rec-thumb .dur{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:2px 7px;border-radius:5px;font-weight:600}
+  .rec-thumb .new{position:absolute;top:8px;left:8px;background:var(--success);color:#fff;font-size:10px;padding:3px 8px;border-radius:5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .rec-body{padding:14px}
+  .rec-body h4{font-size:14px;font-weight:600;margin:0 0 6px;line-height:1.35}
+  .rec-body .ins{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .progress-wrap{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .progress-track{flex:1;height:5px;background:#f1f5f9;border-radius:99px;overflow:hidden}
+  .progress-track > div{height:100%;background:var(--success);border-radius:99px}
+  .rec-body .actions-r{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .rec-body .watch{font-size:12px;font-weight:600;color:var(--brand);display:inline-flex;align-items:center;gap:5px}
+  .rec-body .recent{font-size:11px;color:var(--muted)}
+
+  @media (max-width:1180px){
+    .page-grid{grid-template-columns:1fr}
+    .cards{grid-template-columns:1fr}
+    .rec-grid{grid-template-columns:repeat(2,1fr)}
+    .stats{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- =============== SIDEBAR =============== -->
+  <aside class="sidebar" style="grid-row:1 / span 2">
+    <div style="padding:6px 8px 14px">
+      <div class="brand"><span class="brand-mark">L</span> Lumen<span style="color:var(--muted);font-weight:500">LMS</span></div>
+    </div>
+    <div class="nav-label">Learn</div>
+    <div class="nav-item"><i class="bi bi-grid-1x2"></i> Dashboard</div>
+    <div class="nav-item"><i class="bi bi-mortarboard"></i> Courses</div>
+    <div class="nav-item active"><i class="bi bi-broadcast"></i> Live Sessions <span class="badge-pill">3</span></div>
+    <div class="nav-item"><i class="bi bi-collection-play"></i> Recordings</div>
+    <div class="nav-item"><i class="bi bi-people"></i> Community</div>
+
+    <div class="nav-label">Account</div>
+    <div class="nav-item"><i class="bi bi-person-circle"></i> Profile</div>
+    <div class="nav-item"><i class="bi bi-gear"></i> Settings</div>
+
+    <div class="upgrade">
+      <i class="bi bi-stars" style="font-size:18px;color:#fbbf24"></i>
+      <h6>Upgrade to Pro</h6>
+      <p>Unlock 1:1 mentor sessions and unlimited replays.</p>
+      <button>See plans</button>
+    </div>
+  </aside>
+
+  <!-- =============== MAIN =============== -->
+  <div>
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="search">
+        <i class="bi bi-search"></i>
+        <input placeholder="Search sessions, instructors, topics…" />
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" title="Help"><i class="bi bi-question-circle"></i></button>
+        <button class="icon-btn" title="Notifications"><i class="bi bi-bell"></i><span class="dot"></span></button>
+        <div class="me">
+          <div class="avatar" style="background-image:url('https://i.pravatar.cc/80?img=47')"></div>
+          <div>
+            <div class="name">Aarav Mehta</div>
+            <div class="role">Pro learner</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="breadcrumb-bar">
+        <span>Learn</span><i class="bi bi-chevron-right sep" style="font-size:10px"></i><span style="color:var(--ink);font-weight:500">Live Sessions</span>
+      </div>
+
+      <!-- Header -->
+      <div class="page-header">
+        <div>
+          <h1>Live Sessions</h1>
+          <p>Join real-time classes with industry experts. Ask questions, collaborate with peers, and learn through hands-on workshops.</p>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn-ghost"><i class="bi bi-funnel"></i> Filters</button>
+          <button class="btn-primary-app">Explore All Sessions <i class="bi bi-arrow-right"></i></button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats">
+        <div class="stat">
+          <div class="ico"><i class="bi bi-broadcast"></i></div>
+          <div class="lbl">Live now</div>
+          <div class="val">2</div>
+          <div class="delta"><i class="bi bi-circle-fill" style="font-size:6px;color:var(--live)"></i> Streaming</div>
+        </div>
+        <div class="stat">
+          <div class="ico" style="background:#ecfdf5;color:var(--success)"><i class="bi bi-calendar-event"></i></div>
+          <div class="lbl">This week</div>
+          <div class="val">12</div>
+          <div class="delta"><i class="bi bi-arrow-up"></i> 4 vs last week</div>
+        </div>
+        <div class="stat">
+          <div class="ico" style="background:#fff7ed;color:var(--warn)"><i class="bi bi-bookmark-star"></i></div>
+          <div class="lbl">Registered</div>
+          <div class="val">7</div>
+          <div class="delta warn"><i class="bi bi-clock"></i> 2 starting soon</div>
+        </div>
+        <div class="stat">
+          <div class="ico" style="background:#f3e8ff;color:#9333ea"><i class="bi bi-trophy"></i></div>
+          <div class="lbl">Hours learned</div>
+          <div class="val">48.5</div>
+          <div class="delta"><i class="bi bi-arrow-up"></i> 12% this month</div>
+        </div>
+      </div>
+
+      <div class="page-grid">
+
+        <!-- LEFT COLUMN -->
+        <div>
+          <!-- Upcoming -->
+          <section class="section">
+            <div class="section-head">
+              <h2>Upcoming Sessions</h2>
+              <div class="filters">
+                <button class="chip active">All</button>
+                <button class="chip">Today</button>
+                <button class="chip">This week</button>
+                <button class="chip">Saved</button>
+              </div>
+            </div>
+
+            <div class="cards">
+              <!-- Card 1: LIVE -->
+              <article class="card-s">
+                <div class="thumb">
+                  <span class="badge-status live"><span class="pulse"></span> Live now</span>
+                  <span class="tag">Design · Workshop</span>
+                </div>
+                <div class="card-body-s">
+                  <h3>Designing Scalable Design Systems with Tokens</h3>
+                  <div class="meta-row">
+                    <div class="av-sm" style="background-image:url('https://i.pravatar.cc/60?img=12')"></div>
+                    <div class="who">Sarah Chen<small>Lead Designer · Figma</small></div>
+                  </div>
+                  <div class="info-grid">
+                    <div><i class="bi bi-calendar3"></i> Today</div>
+                    <div><i class="bi bi-clock"></i> 10:00 – 11:30 AM</div>
+                    <div><i class="bi bi-hourglass-split"></i> 90 min</div>
+                  </div>
+                  <div class="seats">
+                    <span><i class="bi bi-people-fill" style="color:var(--brand)"></i> 248 joined</span>
+                    <div class="seats-bar"><div style="width:82%"></div></div>
+                    <span class="left">12 left</span>
+                  </div>
+                  <div class="actions">
+                    <button class="btn-join live"><i class="bi bi-broadcast"></i> Join Now</button>
+                    <button class="btn-remind" title="Add Reminder"><i class="bi bi-bell"></i></button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 2 -->
+              <article class="card-s">
+                <div class="thumb t2">
+                  <span class="badge-status">Upcoming</span>
+                  <span class="tag">Data · Bootcamp</span>
+                </div>
+                <div class="card-body-s">
+                  <h3>Practical Data Visualization in Python</h3>
+                  <div class="meta-row">
+                    <div class="av-sm" style="background-image:url('https://i.pravatar.cc/60?img=33')"></div>
+                    <div class="who">Marcus Rivera<small>Data Scientist · Stripe</small></div>
+                  </div>
+                  <div class="info-grid">
+                    <div><i class="bi bi-calendar3"></i> Tomorrow</div>
+                    <div><i class="bi bi-clock"></i> 02:00 PM</div>
+                    <div><i class="bi bi-hourglass-split"></i> 60 min</div>
+                  </div>
+                  <div class="seats">
+                    <span><i class="bi bi-people-fill" style="color:var(--brand)"></i> 156 registered</span>
+                    <div class="seats-bar"><div style="width:60%"></div></div>
+                    <span style="color:var(--success);font-weight:600">Open</span>
+                  </div>
+                  <div class="actions">
+                    <button class="btn-join">Reserve Seat</button>
+                    <button class="btn-remind"><i class="bi bi-bell"></i></button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 3 -->
+              <article class="card-s">
+                <div class="thumb t3">
+                  <span class="badge-status">Upcoming</span>
+                  <span class="tag">Product · AMA</span>
+                </div>
+                <div class="card-body-s">
+                  <h3>Product Strategy AMA: From 0 to PMF</h3>
+                  <div class="meta-row">
+                    <div class="av-sm" style="background-image:url('https://i.pravatar.cc/60?img=5')"></div>
+                    <div class="who">Priya Nair<small>VP Product · Notion</small></div>
+                  </div>
+                  <div class="info-grid">
+                    <div><i class="bi bi-calendar3"></i> Thu, May 21</div>
+                    <div><i class="bi bi-clock"></i> 06:30 PM</div>
+                    <div><i class="bi bi-hourglass-split"></i> 45 min</div>
+                  </div>
+                  <div class="seats">
+                    <span><i class="bi bi-people-fill" style="color:var(--brand)"></i> 410 registered</span>
+                    <div class="seats-bar"><div style="width:91%"></div></div>
+                    <span class="left">Few left</span>
+                  </div>
+                  <div class="actions">
+                    <button class="btn-join">Reserve Seat</button>
+                    <button class="btn-remind"><i class="bi bi-bell"></i></button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Card 4 -->
+              <article class="card-s">
+                <div class="thumb t4">
+                  <span class="badge-status">Upcoming</span>
+                  <span class="tag">Engineering · Live Code</span>
+                </div>
+                <div class="card-body-s">
+                  <h3>Building Real-time Apps with WebSockets</h3>
+                  <div class="meta-row">
+                    <div class="av-sm" style="background-image:url('https://i.pravatar.cc/60?img=15')"></div>
+                    <div class="who">Diego López<small>Staff Engineer · Vercel</small></div>
+                  </div>
+                  <div class="info-grid">
+                    <div><i class="bi bi-calendar3"></i> Fri, May 22</div>
+                    <div><i class="bi bi-clock"></i> 11:00 AM</div>
+                    <div><i class="bi bi-hourglass-split"></i> 120 min</div>
+                  </div>
+                  <div class="seats">
+                    <span><i class="bi bi-people-fill" style="color:var(--brand)"></i> 89 registered</span>
+                    <div class="seats-bar"><div style="width:35%"></div></div>
+                    <span style="color:var(--success);font-weight:600">Open</span>
+                  </div>
+                  <div class="actions">
+                    <button class="btn-join">Reserve Seat</button>
+                    <button class="btn-remind"><i class="bi bi-bell"></i></button>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Recordings -->
+          <section class="section">
+            <div class="section-head">
+              <h2>Previous Recordings</h2>
+              <a href="#" style="font-size:13px;color:var(--brand);font-weight:600">View library <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="rec-grid">
+              <div class="rec">
+                <div class="rec-thumb">
+                  <span class="new">New</span>
+                  <i class="bi bi-play-circle-fill play"></i>
+                  <span class="dur">42:18</span>
+                </div>
+                <div class="rec-body">
+                  <h4>Intro to Systems Thinking for PMs</h4>
+                  <div class="ins">Priya Nair</div>
+                  <div class="progress-wrap"><span>68%</span><div class="progress-track"><div style="width:68%"></div></div></div>
+                  <div class="actions-r">
+                    <a class="watch">Continue watching <i class="bi bi-arrow-right-short"></i></a>
+                    <span class="recent">2 days ago</span>
+                  </div>
+                </div>
+              </div>
+              <div class="rec">
+                <div class="rec-thumb r2">
+                  <i class="bi bi-play-circle-fill play"></i>
+                  <span class="dur">1:12:04</span>
+                </div>
+                <div class="rec-body">
+                  <h4>Advanced Figma: Variables & Modes</h4>
+                  <div class="ins">Sarah Chen</div>
+                  <div class="progress-wrap"><span>100%</span><div class="progress-track"><div style="width:100%"></div></div></div>
+                  <div class="actions-r">
+                    <a class="watch">Watch again <i class="bi bi-arrow-clockwise"></i></a>
+                    <span class="recent">Last week</span>
+                  </div>
+                </div>
+              </div>
+              <div class="rec">
+                <div class="rec-thumb r3">
+                  <i class="bi bi-play-circle-fill play"></i>
+                  <span class="dur">55:30</span>
+                </div>
+                <div class="rec-body">
+                  <h4>SQL Performance Tuning Masterclass</h4>
+                  <div class="ins">Marcus Rivera</div>
+                  <div class="progress-wrap"><span>0%</span><div class="progress-track"><div style="width:0%"></div></div></div>
+                  <div class="actions-r">
+                    <a class="watch">Start watching <i class="bi bi-play-fill"></i></a>
+                    <span class="recent">May 8</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <aside>
+          <div class="panel">
+            <h3>
+              <span>May 2026 <span class="month">· Week 3</span></span>
+              <span class="nav-arrows">
+                <button><i class="bi bi-chevron-left"></i></button>
+                <button><i class="bi bi-chevron-right"></i></button>
+              </span>
+            </h3>
+            <div class="cal" id="cal"></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding-top:10px;border-top:1px solid var(--line);margin-top:8px">
+              <span><i class="bi bi-circle-fill" style="color:var(--brand);font-size:7px"></i> Has session</span>
+              <span><i class="bi bi-square" style="font-size:8px;color:var(--brand)"></i> Today</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Today's Schedule <span style="font-size:11px;color:var(--muted);font-weight:500">May 15</span></h3>
+            <div class="timeline">
+              <div class="tl-item now">
+                <div class="tl-time">10:00<small>LIVE</small></div>
+                <div class="tl-body">
+                  <div class="t">Design Systems with Tokens</div>
+                  <div class="s">Sarah Chen · 90 min</div>
+                </div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-time">01:30<small>PM</small></div>
+                <div class="tl-body">
+                  <div class="t">Office Hours: Q&A on Frontend Architecture</div>
+                  <div class="s">Diego López · 30 min</div>
+                </div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-time">04:00<small>PM</small></div>
+                <div class="tl-body">
+                  <div class="t">Cohort Standup — Product Track</div>
+                  <div class="s">You + 8 peers · 25 min</div>
+                </div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-time">07:00<small>PM</small></div>
+                <div class="tl-body">
+                  <div class="t">Guest Talk: Designing for Trust</div>
+                  <div class="s">Anna Kowalski · 60 min</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" style="background:linear-gradient(160deg,#eef2ff,#fff);border-color:#e0e7ff">
+            <div style="display:flex;gap:12px;align-items:flex-start">
+              <div style="width:38px;height:38px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center"><i class="bi bi-calendar-plus"></i></div>
+              <div style="flex:1">
+                <div style="font-size:13px;font-weight:700">Sync with your calendar</div>
+                <div style="font-size:12px;color:var(--muted);margin:4px 0 10px">Auto-add reminders to Google or Outlook.</div>
+                <button class="btn-ghost" style="height:34px;font-size:12px">Connect calendar</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  // Build mini calendar (May 2026 starts on Friday)
+  const cal = document.getElementById('cal');
+  const dh = ['S','M','T','W','T','F','S'];
+  dh.forEach(d => { const e=document.createElement('div'); e.className='dh'; e.textContent=d; cal.appendChild(e); });
+
+  const firstDay = 5; // May 1, 2026 is Friday
+  const daysInMonth = 31;
+  const prevPad = firstDay;
+  const sessionDays = new Set([6,8,12,15,18,21,22,26,29]);
+  const today = 15, selected = 15;
+
+  for(let i=0;i<prevPad;i++){ const e=document.createElement('div'); e.className='day muted'; e.textContent=30-prevPad+i+1; cal.appendChild(e); }
+  for(let d=1;d<=daysInMonth;d++){
+    const e=document.createElement('div');
+    e.className='day';
+    if(sessionDays.has(d)) e.classList.add('has');
+    if(d===today) e.classList.add('today');
+    if(d===selected) e.classList.add('selected');
+    e.textContent=d;
+    e.addEventListener('click',()=>{
+      cal.querySelectorAll('.day.selected').forEach(x=>x.classList.remove('selected'));
+      e.classList.add('selected');
+    });
+    cal.appendChild(e);
+  }
+  const total = prevPad + daysInMonth;
+  const trail = (7 - total % 7) % 7;
+  for(let i=1;i<=trail;i++){ const e=document.createElement('div'); e.className='day muted'; e.textContent=i; cal.appendChild(e); }
+
+  // Chip filters
+  document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+    c.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+    c.classList.add('active');
+  }));
+</script>
+</body>
+</html>
